@@ -4,5 +4,6 @@ var Radio = {
         return true;
     }
 };
+console.log("Magenta level checked".magenta)
 
 module.exports = Radio;
