@@ -1,4 +1,10 @@
 {
+  "name": "syncprospect",
+  "version": "1.0.0",
+  "description": "SyncProspect : synchronise les contacts vCard des commerciaux avec BaseProspect",
+  "bin": { "syncprospect": "bin/syncprospect.js" },
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=18" },
   "dependencies": {
     "colors": "^1.4.0"
   }
