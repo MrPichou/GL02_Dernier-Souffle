@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 
-function main(argv) {
+async function main(argv) {
   const dir = path.join(__dirname, 'commands');
   const commandes = Object.fromEntries(
     fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => {
@@ -20,10 +20,10 @@ function main(argv) {
   const cmd = commandes[nom];
   if (args.includes('--help')) return console.log(cmd.aide);
   try {
-    cmd.run(args);
+    await cmd.run(args);
   } catch (e) {
     console.error(`Erreur : ${e.message}`); // ENF05 : message en français
-    process.exit(1);
+    process.exitCode = e.code === 'SIGINT' ? 130 : 1;
   }
 }
 
