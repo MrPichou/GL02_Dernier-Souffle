@@ -9,4 +9,9 @@ module.exports = [
   'Cession et transmission entreprise',
   'Imprimante Multifonction & Photocopieur',
   'Portiques de sécurité',
+  'Nettoyage de locaux',
+  'Sécurité électronique',
+  'Travaux et aménagement',
+  'Véhicules Utilitaires Légers',
+  'Recouvrement amiable et judiciaire',    
 ];
