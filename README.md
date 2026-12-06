@@ -1,35 +1,92 @@
-# GL02_Dernier-Souffle
+# SyncProspect (GL02 - Projet A26 - Sujet B)
 
-https://docs.google.com/document/d/1Jmur5UPwHRaF6O1T7HRexiFkk0rJv954r6c-_080Gd8/edit?usp=sharing
+Outil en ligne de commande qui synchronise les contacts vCard des smartphones des commerciaux avec l'export texte de BaseProspect (client : RegistreTPE). Cahier des charges : `MoneyMoney - sujetB.pdf`. Spécification en ligne : https://docs.google.com/document/d/1Jmur5UPwHRaF6O1T7HRexiFkk0rJv954r6c-_080Gd8/edit?usp=sharing
 
-## Importer les contacts (EF02)
+L'outil travaille uniquement sur des fichiers, en local (UTF-8). Il ne se connecte à rien, ne modifie jamais un fichier d'entrée et n'écrase jamais un fichier existant.
 
-```sh
-node bin/syncprospect.js importer export.txt contacts.vcf --commercial JDU [-o sortie.txt]
-```
+## Installation
 
-Le code commercial comporte 2 à 4 lettres majuscules. Le terminal demande un domaine si nécessaire et présente les conflits de coordonnées. Par défaut, le fichier créé s’appelle `export_AAAA-MM-JJ.txt`.
-
-## Traiter les doublons (EF03)
+Prérequis : [Node.js](https://nodejs.org) 18 ou plus (Windows, macOS, Linux).
 
 ```sh
-node bin/syncprospect.js doublons export.txt [-o sortie.txt]
+git clone https://github.com/MrPichou/GL02_Dernier-Souffle.git
+cd GL02_Dernier-Souffle
+npm install
 ```
 
-Saisissez le numéro de la fiche à garder ou `p` pour passer au doublon suivant. La fiche choisie garde les notes du groupe. Ctrl+C interrompt le traitement sans écrire l’export. Le fichier de sortie par défaut est `export_doublons.txt`.
+Lancement : `node bin/syncprospect.js <commande> [options]` (ou `syncprospect <commande>` après `npm link`).
 
-## Exporter des domaines vers un smartphone (EF04)
+Dépendances : une seule dépendance déclarée, `colors` (installée par `npm install`). Aucune bibliothèque n'est nécessaire à l'exécution des commandes. Les graphiques (EF06, EF07) chargent Vega, Vega-Lite et Vega-Embed depuis jsDelivr *à l'ouverture* de la page HTML : il faut une connexion Internet pour les afficher (les données restent dans le fichier et ne sont envoyées nulle part).
+
+## Aide
 
 ```sh
-node bin/syncprospect.js exporter export.txt --domaine "Boissons et fontaine à eau" [--domaine <nom> ...] [-o prospects.vcf]
+node bin/syncprospect.js              # liste des commandes
+node bin/syncprospect.js <commande> --help
 ```
 
-Crée un fichier vCard 4.0 (UTF-8, fins de ligne CRLF, lignes coupées à 75 octets) avec les prospects des domaines demandés et leurs notes. `--domaine` se répète ; le nom du domaine est comparé en entier, sans tenir compte des majuscules ni des accents. Un domaine inconnu arrête la commande (la liste des domaines existants est affichée). S'il n'y a aucun prospect, aucun fichier n'est créé. Un fichier de sortie existant n'est jamais écrasé.
+Les dates s'écrivent JJ/MM/AA. Toutes les commandes vérifient d'abord leur export avec `verifier` (EF01) et s'arrêtent à la première erreur.
 
-## Chronologie des contacts (EF07)
+## Commandes
+
+| Commande | Exigence | Rôle |
+|---|---|---|
+| `verifier <fichier>` | EF01 | Vérifie un export BaseProspect ou un fichier vCard, avec le numéro de chaque ligne en erreur |
+| `importer <export.txt> <contacts.vcf> --commercial <code> [-o sortie.txt]` | EF02 | Intègre les contacts d'un smartphone dans un export |
+| `doublons <export.txt> [-o sortie.txt]` | EF03 | Traite les doublons, le responsable choisit la fiche à garder |
+| `exporter <export.txt> --domaine <nom> [--domaine <nom> ...] [-o sortie.vcf]` | EF04 | Crée un fichier vCard 4.0 pour un téléphone |
+| `chercher <export.txt> <texte> [--domaine <nom>]` | EF05 | Recherche par nom, prénom ou entreprise |
+| `synthese <export.txt> [-o sortie.html]` | EF06 | Graphique des prospects par domaine et date du dernier contact |
+| `chronologie <export.txt> <texte> [--domaine <nom>] [-o sortie.html]` | EF07 | Frise des contacts de un ou plusieurs prospects |
+| `paralleles <export.txt> [--jours <N>]` | EF08 | Entreprises contactées par plusieurs commerciaux (90 jours par défaut) |
+
+Exemples :
 
 ```sh
-node bin/syncprospect.js chronologie export.txt clearwater [--domaine <nom>] [-o chronologie.html]
+node bin/syncprospect.js verifier export.txt
+node bin/syncprospect.js importer export.txt contacts.vcf --commercial JDU
+node bin/syncprospect.js doublons export.txt -o export_sans_doublons.txt
+node bin/syncprospect.js exporter export.txt --domaine "Boissons et fontaine à eau" -o prospects.vcf
+node bin/syncprospect.js chercher export.txt clear
+node bin/syncprospect.js synthese export.txt
+node bin/syncprospect.js chronologie export.txt clearwater
+node bin/syncprospect.js paralleles export.txt --jours 60
 ```
 
-Affiche les contacts datés des prospects trouvés (même recherche qu'EF05), du plus ancien au plus récent, puis crée une frise Vega-Lite : une ligne par prospect, un point par note, une couleur par commercial (le survol d'un point affiche la note). Les fiches en doublon sont regroupées en un seul prospect. La page HTML charge Vega, Vega-Lite et Vega-Embed depuis jsDelivr, comme dans le tutoriel du cours : il faut une connexion pour l'ouvrir.
+Détails utiles :
+
+- **importer** : le code commercial comporte 2 à 4 lettres majuscules. Le terminal demande un domaine quand il ne peut pas le déduire, et présente les conflits de coordonnées (passage par `doublons`). Sortie par défaut : `export_AAAA-MM-JJ.txt`.
+- **doublons** : saisir le numéro de la fiche à garder, ou `p` pour passer au doublon suivant. La fiche choisie garde les notes du groupe. Ctrl+C interrompt sans écrire de fichier. Sortie par défaut : `export_doublons.txt`.
+- **exporter** : fichier vCard 4.0, lignes coupées à 75 octets. `--domaine` se répète. Domaine inconnu : arrêt avec la liste des domaines. Aucun prospect : aucun fichier créé. Sortie par défaut : `prospects.vcf`.
+- **synthese** et **chronologie** : pages HTML Vega-Lite (`synthese.html`, `chronologie.html` par défaut), avec un résumé dans le terminal.
+
+## Organisation du code
+
+- `src/core`, `src/formats`, `src/services` : lecture/écriture des formats et traitements, sans accès au terminal (réutilisables dans le portail web, ENF02).
+- `src/cli` : lecture des arguments et affichage uniquement. `bin/syncprospect.js` est le point d'entrée.
+
+## Tests et jeux de données
+
+```sh
+npm test
+```
+
+Utilise le lanceur de tests intégré de Node (`node --test`). Les tests sont dans `test/`, avec leurs données dans `test/data/` (`export_exemple.txt` et `contacts_exemple.vcf`, tirés de l'extrait du sujet).
+
+Les jeux de données de référence fournis par RegistreTPE sont dans `data_SujetB/` (un fichier `prosp_1.bp` par domaine). Pour les utiliser :
+
+```sh
+node bin/syncprospect.js verifier data_SujetB/BoissonsEtFontaineAEau/prosp_1.bp
+```
+
+Le fichier `BoissonsEtFontaineAEau` contient volontairement (ou par erreur) un téléphone à 11 chiffres (ligne 21) : `verifier` le signale, et les autres commandes s'arrêtent dessus, comme le demande le sujet. Corrigez la donnée dans une copie pour continuer.
+
+Un test (« EF03 : Ctrl+C pendant le choix ne crée aucun fichier ») échoue sous Windows : il attend le code de sortie 130 et reçoit `null` (cause probable : gestion des signaux sous Windows). Le comportement n'a pas été confirmé sur ce système.
+
+## Écarts et choix par rapport au cahier des charges
+
+- **Tolérances de `verifier`** : certains écarts à la grammaire présents dans les données de référence ne sont pas des erreurs mais des avertissements (domaine sans fiche, espace après un champ vide comme `Téléphone2 :`).
+- **Un export par fichier** : les données de référence sont réparties en un fichier par domaine (`.bp`), alors que le sujet parle d'un seul `export.txt`. Chaque fichier est vérifié et traité séparément ; fusionner plusieurs fichiers en un seul export est à faire à la main.
+- **Données personnelles** : tout reste local. Seule la page HTML des graphiques charge des bibliothèques Vega depuis un CDN.
+- **Ajouts mineurs** : `importer` accepte `-o` pour le fichier de sortie, la commande `doublons` affiche aussi la ligne « Domaine » dans la comparaison, et les fiches en doublon sont regroupées en un seul prospect dans la chronologie.
+- **Points de l'annexe A** du cahier des charges (à confirmer avec RegistreTPE) : non tranchés, voir le PDF.
