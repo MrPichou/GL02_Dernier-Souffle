@@ -1,7 +1,7 @@
 // Analyseur / écrivain vCard 3.0/4.0 (section 5.10.2, RFC 6350 + 6868).
 // Recoller les lignes repliées, échapper \, \; \ \n, couper à 75 caractères en écriture.
 
-const { parseDate } = require('../core/dates');
+const { parseDate, formatDate } = require('../core/dates');
 
 // val-param : les guillemets autorisent notamment virgules, deux-points et points-virgules.
 const SANS_GUILLEMETS = '[\\t\\x20\\x21\\x23-\\x2b\\x2d-\\x39\\x3c-\\x7e\\xc0-\\xff]*';
@@ -126,9 +126,60 @@ function convertirContact({ ligne, proprietes }, erreur) {
   };
 }
 
-/** @param {Prospect[]} prospects @returns {string} vCard 4.0 */
+// ---- Écriture (EF04) ----------------------------------------------------------
+const FIN_DE_LIGNE = '\r\n'; // RFC 6350 §3.2 : les lignes écrites se terminent par CRLF
+// Le tableau de la section 5.10.2 dit "une ligne de NOTE par note", mais l'exemple de Dan Smith
+// met toutes les notes sur une seule ligne NOTE séparées par \n. On suit l'exemple.
+// Mettre false pour obtenir une ligne NOTE par note (le lecteur accepte les deux).
+const NOTES_SUR_UNE_LIGNE = true;
+
+/** Échappe une valeur texte : \ , ; et retour à la ligne (RFC 6350 §3.4). */
+function echapper(valeur) {
+  return String(valeur ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+}
+
+/** Coupe une ligne à 75 octets (RFC 6350 §3.2). Les lignes de suite commencent par une espace.
+ *  On compte en octets UTF-8 et on ne coupe jamais au milieu d'un caractère. */
+function plier(ligne) {
+  const lignes = [];
+  let courante = '', octets = 0;
+  for (const c of ligne) {
+    const taille = Buffer.byteLength(c, 'utf8');
+    if (octets + taille > 75) {
+      lignes.push(courante);
+      courante = ' ' + c;
+      octets = 1 + taille;
+    } else {
+      courante += c;
+      octets += taille;
+    }
+  }
+  lignes.push(courante);
+  return lignes.join(FIN_DE_LIGNE);
+}
+
+const texteNote = (n) => (n.date ? `${formatDate(n.date)} ${n.sep || '-'} ` : '') + n.texte + (n.code ? ` [${n.code}]` : '');
+
+/** @param {Prospect[]} prospects @returns {string} vCard 4.0 (une carte par prospect) */
 function ecrireVcard(prospects) {
-  throw new Error('À faire : écrivain vCard');
+  const lignes = [];
+  for (const p of prospects) {
+    lignes.push('BEGIN:VCARD', 'VERSION:4.0');
+    lignes.push(`FN:${echapper([p.prenom, p.nom].filter(Boolean).join(' '))}`); // FN est obligatoire en vCard 4.0
+    lignes.push(`N:${echapper(p.nom)};${echapper(p.prenom)};;;`);
+    if (p.entreprise) lignes.push(`ORG:${echapper(p.entreprise)}`);
+    if (p.fonction) lignes.push(`TITLE:${echapper(p.fonction)}`);
+    if (p.email) lignes.push(`EMAIL:${echapper(p.email)}`);
+    for (const tel of [p.tel1, p.tel2]) if (tel) lignes.push(`TEL;TYPE=cell:${tel}`);
+    if (p.domaine) lignes.push(`CATEGORIES:${echapper(p.domaine)}`);
+    const notes = p.notes.map(texteNote);
+    if (notes.length) {
+      if (NOTES_SUR_UNE_LIGNE) lignes.push(`NOTE:${notes.map(echapper).join('\\n')}`);
+      else for (const note of notes) lignes.push(`NOTE:${echapper(note)}`);
+    }
+    lignes.push('END:VCARD');
+  }
+  return lignes.map(plier).join(FIN_DE_LIGNE) + FIN_DE_LIGNE;
 }
 
 module.exports = { lireVcard, ecrireVcard };
