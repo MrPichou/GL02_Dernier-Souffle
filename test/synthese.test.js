@@ -67,7 +67,7 @@ test('le tableau du terminal contient les chiffres et une ligne Total', () => {
 });
 test('la page HTML contient le graphique et ne peut pas être cassée par un nom piégé', () => {
   const page = pageVegaLite('Titre <b>', { data: { values: [{ domaine: '</script><script>alert(1)</script>' }] } });
-  assert.match(page, /vegaEmbed\('#graphique'/);
+  assert.match(page, /vegaEmbed\('#vis'/);
   assert.ok(page.includes('<title>Titre &lt;b&gt;</title>'));
   assert.strictEqual(page.split('</script>').length - 1, 4); // 3 bibliothèques + notre script, pas un de plus
 });
@@ -82,7 +82,7 @@ test('commande synthese : crée la page HTML et affiche le tableau', () => {
   const r = lancer(EXPORT, '-o', sortie);
   assert.strictEqual(r.status, 0, r.stderr);
   assert.match(r.stdout, /Boissons et fontaine à eau\s+\|\s+0 \|\s+2 \|\s+0 \|\s+2/);
-  assert.match(fs.readFileSync(sortie, 'utf8'), /vegaEmbed\('#graphique'/);
+  assert.match(fs.readFileSync(sortie, 'utf8'), /vegaEmbed\('#vis'/);
 });
 test('commande synthese : ne remplace jamais un fichier existant (ENF03)', () => {
   const sortie = path.join(dossier, 'existe.html');
