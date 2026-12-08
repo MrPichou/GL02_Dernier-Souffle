@@ -39,6 +39,10 @@ function construireSpec(prospects, contacts) {
   const codes = [...new Set(contacts.map((c) => c.note.code).filter(Boolean))].sort();
   const domaine = [...codes, ...(contacts.some((c) => !c.note.code) ? [SANS_CODE] : [])];
   const range = domaine.map((d, i) => (d === SANS_CODE ? GRIS : COULEURS[i % COULEURS.length]));
+  // Comme sur la maquette (figure 2), l'axe indique les années quand les contacts s'étalent sur au moins deux ans.
+  // Sur une période plus courte, des années seules ne donneraient aucun repère : on affiche des dates JJ/MM/AA.
+  const jours = contacts.length ? (Math.max(...contacts.map((c) => c.date)) - Math.min(...contacts.map((c) => c.date))) / 86400000 : 0;
+  const axeDate = jours >= 730 || jours === 0 && !contacts.length ? { format: '%Y', tickCount: 'year' } : { format: '%d/%m/%y' };
   return {
     $schema: 'https://vega.github.io/schema/vega-lite/v6.json',
     title: 'Chronologie des contacts',
@@ -54,7 +58,7 @@ function construireSpec(prospects, contacts) {
     },
     mark: { type: 'point', filled: true, size: 140, opacity: 1 },
     encoding: {
-      x: { field: 'date', type: 'temporal', title: 'Date du contact', scale: { type: 'utc' }, axis: { format: '%Y', tickCount: 'year' } },
+      x: { field: 'date', type: 'temporal', title: 'Date du contact', scale: { type: 'utc', padding: 20 }, axis: axeDate },
       // domain : un prospect sans aucune note datée garde sa ligne, même sans point.
       y: { field: 'prospect', type: 'nominal', title: null, scale: { domain: prospects.map(nomLigne) }, axis: { labelLimit: 420 } },
       color: { field: 'commercial', type: 'nominal', title: 'Commercial', legend: { labelLimit: 260 }, scale: { domain: domaine, range } },
