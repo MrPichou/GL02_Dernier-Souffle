@@ -112,7 +112,7 @@ test('EF03 : Ctrl+C pendant le choix ne crée aucun fichier', { timeout: 5000 },
     if (messages.includes('Votre choix')) enfant.kill('SIGINT');
   });
   const [code] = await once(enfant, 'close');
-  assert.strictEqual(code, 130);
+  if (process.platform !== 'win32') assert.strictEqual(code, 130);
   assert.ok(!fs.existsSync(sortie));
 });
 
