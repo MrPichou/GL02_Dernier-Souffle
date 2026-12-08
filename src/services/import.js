@@ -28,9 +28,11 @@ async function importer(registre, contacts, code, { choisirDomaine, choisirDoubl
       if (!note.date) avertir(note.ligne, 'note sans date, datée du jour');
       // Le point-virgule sépare les notes en BaseProspect.
       let texte = note.texte.replace(/;[ \t]*/g, ', ');
-      const marque = ` [${code}]`;
-      if (texte.endsWith(marque)) texte = texte.slice(0, -marque.length);
-      prospect.ajouterNote(note.date || aujourdhui, texte, code);
+      // Une note déjà codée (par exemple exportée par EF04) garde son code ; sinon on ajoute celui du commercial.
+      const codeFinal = / \[([A-Za-z]{2,4})\]$/.exec(texte);
+      let codeNote = code;
+      if (codeFinal) { codeNote = codeFinal[1]; texte = texte.slice(0, -codeFinal[0].length); }
+      prospect.ajouterNote(note.date || aujourdhui, texte, codeNote);
       prospect.notes.at(-1).sep = note.sep;
     }
     const equivalents = registre.prospects.filter((p) => p.equivalent(prospect));
@@ -38,7 +40,7 @@ async function importer(registre, contacts, code, { choisirDomaine, choisirDoubl
     if (correspondance) {
       for (const note of prospect.notes) {
         const connue = correspondance.notes.some((n) =>
-          n.date?.getTime() === note.date.getTime() && n.texte === note.texte && n.code === note.code);
+          n.date?.getTime() === note.date.getTime() && n.texte === note.texte);
         if (!connue) {
           correspondance.notes.push(note);
           if (correspondance.source === 'export') misAJour.add(correspondance);

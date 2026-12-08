@@ -32,7 +32,12 @@ async function traiterDoublons(registre, choisir, groupes = trouverDoublons(regi
     const choix = await choisir(groupe, proposer(groupe), index + 1, groupes.length);
     if (!choix) continue;
     for (const prospect of groupe) {
-      if (prospect !== choix) choix.notes.push(...prospect.notes);
+      if (prospect === choix) continue;
+      for (const note of prospect.notes) {
+        // une note déjà présente sur la fiche gardée n'est pas recopiée
+        const connue = choix.notes.some((n) => n.date?.getTime() === note.date?.getTime() && n.texte === note.texte);
+        if (!connue) choix.notes.push(note);
+      }
     }
     registre.prospects = registre.prospects.filter((p) => !groupe.includes(p) || p === choix);
     traites++;
