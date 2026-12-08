@@ -126,3 +126,32 @@ test('EF04 : la commande crée le fichier, refuse d\'écraser, ne crée rien san
   assert.match(lancer('-o', autre).stderr, /au moins un domaine/);
   assert.match(spawnSync(process.execPath, [cli, 'exporter', '--help'], { encoding: 'utf8' }).stdout, /--domaine/);
 });
+
+test('EF04 puis EF02 : réimporter un vCard exporté ne duplique aucune note', async () => {
+  const { importer } = require('../src/services/import');
+  const registre = registreExemple();
+  const avant = registre.prospects.map((p) => p.notes.map((n) => n.texte));
+  const { vcard } = exporterDomaines(registre, ['Boissons et fontaine à eau']);
+  const { contacts, erreurs } = lireVcard(vcard);
+  assert.deepStrictEqual(erreurs, []);
+  const bilan = await importer(registre, contacts, 'JDU', {
+    aujourdhui: parseDate('05/12/26'),
+    choisirDomaine: () => assert.fail('le domaine est dans CATEGORIES'),
+    choisirDoublon: () => assert.fail('aucun conflit attendu'),
+    avertir: () => {},
+  });
+  assert.strictEqual(bilan.ajoutes, 0);
+  assert.strictEqual(bilan.misAJour, 0);
+  assert.deepStrictEqual(registre.prospects.map((p) => p.notes.map((n) => n.texte)), avant);
+});
+
+test('EF03 : une note déjà présente sur la fiche gardée n\'est pas recopiée', async () => {
+  const { traiterDoublons } = require('../src/services/doublons');
+  const date = parseDate('12/04/23');
+  const a = new Prospect({ nom: 'Smith', prenom: 'Dan', entreprise: 'Sodexim', domaine: 'Transport', source: 'export' }).ajouterNote(date, 'OK');
+  const b = new Prospect({ nom: 'Smith', prenom: 'Dan', entreprise: 'Sodexim', domaine: 'Transport', source: 'telephone' }).ajouterNote(date, 'OK');
+  const registre = new Registre([a, b]);
+  await traiterDoublons(registre, () => b);
+  assert.strictEqual(registre.taille(), 1);
+  assert.strictEqual(registre.prospects[0].notes.length, 1);
+});

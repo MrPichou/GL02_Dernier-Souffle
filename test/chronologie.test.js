@@ -85,13 +85,15 @@ test('EF07 : filtre par domaine (nom complet, sans casse), domaine inconnu, text
 
 test('EF07 : la page HTML suit le tutoriel Vega-Lite et résiste à </script> dans une note', () => {
   const html = pageVegaLite('Titre <b>', { data: { values: [{ note: '</script><script>alert(1)</script>' }] } });
-  assert.match(html, /<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/vega@/);
-  assert.match(html, /vega-lite@/);
-  assert.match(html, /vega-embed@/);
+  assert.doesNotMatch(html, /https?:\/\/(?!www\.w3\.org)[^"'\s]*\.js\b/); // ENF06 : aucune bibliothèque chargée depuis Internet
+  assert.doesNotMatch(html, /<script src=/);
+  assert.match(html, /vega\/build\/vega\.min\.js/);
+  assert.match(html, /vega-lite\/build\/vega-lite\.min\.js/);
+  assert.match(html, /vega-embed\/build\/vega-embed\.min\.js/);
   assert.match(html, /<div id="vis"><\/div>/);
   assert.match(html, /vegaEmbed\('#vis', vlSpec\);/);
   assert.match(html, /<title>Titre &lt;b&gt;<\/title>/);
-  assert.strictEqual(html.match(/<\/script>/g).length, 4); // 3 scripts externes + 1 script de la page, rien d'autre
+  assert.strictEqual(html.match(/<\/script>/g).length, 4); // 3 bibliothèques + 1 script de la page, rien d'autre
 });
 
 test('EF07 : la commande affiche la liste, crée la frise, refuse d\'écraser', (t) => {
