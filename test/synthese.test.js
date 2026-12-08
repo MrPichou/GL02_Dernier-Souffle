@@ -53,10 +53,12 @@ test('la spécification Vega-Lite : barres empilées, 3 valeurs par domaine, dom
   const lignes = compterParDomaine(new Registre([prospect('A', 'Transport', '04/11/26'), prospect('B', 'Boissons et fontaine à eau', null),
     prospect('C', 'Boissons et fontaine à eau', null)]), AUJOURDHUI);
   const spec = specVegaLite(lignes);
-  assert.strictEqual(spec.mark, 'bar');
+  assert.strictEqual(spec.layer[0].mark.type, 'bar');
+  assert.strictEqual(spec.layer[1].mark.type, 'text'); // le total au bout de chaque barre (maquette)
+  assert.deepStrictEqual(GROUPES.map((g) => g.couleur), ['#000000', '#a6a6a6', '#e8e8e8']); // couleurs de la maquette
   assert.strictEqual(spec.data.values.length, lignes.length * GROUPES.length);
   assert.deepStrictEqual(spec.encoding.y.sort, ['Boissons et fontaine à eau', 'Transport']);
-  assert.deepStrictEqual(spec.encoding.color.scale.domain, GROUPES.map((g) => g.libelle));
+  assert.deepStrictEqual(spec.layer[0].encoding.color.scale.domain, GROUPES.map((g) => g.libelle));
   assert.deepStrictEqual(spec.data.values.filter((v) => v.domaine === 'Transport').map((v) => v.nombre), [1, 0, 0]);
 });
 test('le tableau du terminal contient les chiffres et une ligne Total', () => {

@@ -10,7 +10,7 @@ module.exports = {
   resume: `Graphique par domaine`,
   aide: `Usage : syncprospect synthese <export.txt> [-o <sortie.html>]
 Crée un graphique en barres empilées (une barre par domaine) avec trois groupes : dernier contact il y a moins de 6 mois, contact ancien, aucun contact daté.
-Le fichier de sortie vaut synthese.html par défaut ; un fichier existant n'est jamais écrasé. Il faut internet pour afficher le graphique dans le navigateur.`,
+Le fichier de sortie vaut synthese.html par défaut ; un fichier existant n'est jamais écrasé. La page s'ouvre sans connexion Internet (les bibliothèques Vega sont dans le fichier).`,
   run(args) {
     const { entrees: [fichier], valeurs } = lireArguments(args, 1, ['-o']);
     const sortie = valeurs['-o'] || 'synthese.html';
