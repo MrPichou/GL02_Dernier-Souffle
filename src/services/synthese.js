@@ -2,10 +2,11 @@
 const { normaliser } = require('../core/texte');
 const { apres } = require('../core/dates');
 
+// Couleurs de la maquette (figure 1) : noir, gris, gris très clair.
 const GROUPES = [
-  { cle: 'recent', libelle: 'Contact récent (moins de 6 mois)', couleur: '#2e7d32' },
-  { cle: 'ancien', libelle: 'Contact ancien', couleur: '#f9a825' },
-  { cle: 'aucun', libelle: 'Aucun contact daté', couleur: '#9e9e9e' },
+  { cle: 'recent', libelle: 'contact récent', couleur: '#000000' },
+  { cle: 'ancien', libelle: 'contact ancien', couleur: '#a6a6a6' },
+  { cle: 'aucun', libelle: 'aucun contact daté', couleur: '#e8e8e8' },
 ];
 
 /**
@@ -32,7 +33,10 @@ function compterParDomaine(registre, maintenant = new Date()) {
   return [...parDomaine.values()].sort((a, b) => b.total - a.total || a.domaine.localeCompare(b.domaine, 'fr'));
 }
 
-/** Spécification Vega-Lite : un graphique en barres empilées, une barre par domaine. */
+/**
+ * Spécification Vega-Lite : un graphique en barres empilées, une barre par domaine, comme sur la maquette (figure 1) :
+ * titre et sous-titre à gauche, total au bout de chaque barre, légende en bas.
+ */
 function specVegaLite(lignes) {
   const valeurs = [];
   for (const l of lignes) {
@@ -40,27 +44,44 @@ function specVegaLite(lignes) {
   }
   return {
     $schema: 'https://vega.github.io/schema/vega-lite/v6.json',
-    title: 'Prospects par domaine et date du dernier contact',
+    title: { text: 'Prospects par domaine et date du dernier contact', subtitle: 'Contact récent : moins de 6 mois', anchor: 'start' },
     width: 500,
+    height: { step: 34 },
     data: { values: valeurs },
-    mark: 'bar',
+    config: { view: { stroke: null }, axis: { grid: false } },
+    transform: [{ joinaggregate: [{ op: 'sum', field: 'nombre', as: 'total' }], groupby: ['domaine'] }],
     encoding: {
-      y: { field: 'domaine', type: 'nominal', title: null, sort: lignes.map((l) => l.domaine), axis: { labelLimit: 300 } },
-      x: { field: 'nombre', type: 'quantitative', title: 'prospects' },
-      color: {
-        field: 'groupe',
-        type: 'nominal',
-        title: null,
-        scale: { domain: GROUPES.map((g) => g.libelle), range: GROUPES.map((g) => g.couleur) },
-        legend: { orient: 'bottom' },
-      },
-      order: { field: 'ordre', type: 'quantitative' }, // le contact récent est le premier segment de chaque barre
-      tooltip: [
-        { field: 'domaine', title: 'Domaine' },
-        { field: 'groupe', title: 'Groupe' },
-        { field: 'nombre', title: 'Prospects' },
-      ],
+      // paddingInner : de l'espace entre les barres, comme sur la maquette
+      y: { field: 'domaine', type: 'nominal', title: null, sort: lignes.map((l) => l.domaine), scale: { paddingInner: 0.45 },
+        axis: { labelLimit: 300, domain: false, ticks: false, labelPadding: 10 } },
     },
+    layer: [
+      {
+        mark: { type: 'bar', stroke: '#555', strokeWidth: 0.5 },
+        encoding: {
+          x: { field: 'nombre', type: 'quantitative', title: 'prospects', axis: { titleAnchor: 'end', format: 'd', tickMinStep: 1 } },
+          color: {
+            field: 'groupe',
+            type: 'nominal',
+            title: null,
+            scale: { domain: GROUPES.map((g) => g.libelle), range: GROUPES.map((g) => g.couleur) },
+            legend: { orient: 'bottom', direction: 'horizontal' },
+          },
+          order: { field: 'ordre', type: 'quantitative' }, // le contact récent est le premier segment de chaque barre
+          tooltip: [
+            { field: 'domaine', title: 'Domaine' },
+            { field: 'groupe', title: 'Groupe' },
+            { field: 'nombre', title: 'Prospects' },
+          ],
+        },
+      },
+      {
+        // le total de chaque domaine, écrit une seule fois au bout de la barre
+        transform: [{ filter: 'datum.ordre === 2' }],
+        mark: { type: 'text', align: 'left', dx: 5, fontSize: 11 },
+        encoding: { x: { field: 'total', type: 'quantitative' }, text: { field: 'total', type: 'quantitative' } },
+      },
+    ],
   };
 }
 

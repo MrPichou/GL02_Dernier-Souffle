@@ -57,29 +57,42 @@ test('EF07 : prospect sans note datée : "aucun contact daté", la ligne reste d
   assert.strictEqual(res.sansContact[0].nom, 'Balin');
   const lignes = res.spec.encoding.y.scale.domain;
   assert.ok(lignes.includes('Balin Noemie (infoTel) : aucun contact daté'));
-  assert.strictEqual(res.spec.data.values.length, 1);
+  assert.strictEqual(res.spec.layer[1].data.values.length, 1);
 });
 
 test('EF07 : frise Vega-Lite : un point par note, une couleur par commercial, tooltip = la note', () => {
   const r = registre(fiche('Smith', 'Dan', 'Sodexim', '12/04/23 - a; 21/10/26 - b [MLE]; 04/11/26 - c [JDU]'));
   const { spec } = chronologie(r, 'smith');
   assert.match(spec.$schema, /vega-lite\/v6/);
-  assert.strictEqual(spec.data.values.length, 3);
-  assert.deepStrictEqual(spec.data.values.map((v) => v.commercial), [SANS_CODE, 'MLE', 'JDU']);
-  assert.deepStrictEqual(spec.encoding.color.scale.domain, ['JDU', 'MLE', SANS_CODE]);
-  assert.strictEqual(spec.encoding.color.scale.range.length, 3);
-  assert.deepStrictEqual(spec.data.values[2], { prospect: 'Smith Dan (Sodexim)', date: '2026-11-04', commercial: 'JDU', note: '04/11/26 - c [JDU]' });
-  assert.strictEqual(spec.encoding.tooltip[0].field, 'note');
-  assert.strictEqual(spec.encoding.x.type, 'temporal');
-  assert.strictEqual(spec.mark.type, 'point');
+  const [lignes, points] = spec.layer;
+  assert.strictEqual(lignes.mark.type, 'rule'); // une ligne pointillée par prospect (maquette)
+  assert.deepStrictEqual(lignes.data.values, [{ prospect: 'Smith Dan (Sodexim)' }]);
+  assert.strictEqual(points.mark.type, 'point');
+  assert.strictEqual(points.data.values.length, 3);
+  assert.deepStrictEqual(points.data.values.map((v) => v.commercial), [SANS_CODE, 'MLE', 'JDU']);
+  assert.deepStrictEqual(points.encoding.color.scale.domain, ['JDU', 'MLE', SANS_CODE]);
+  assert.strictEqual(points.encoding.color.scale.range.length, 3);
+  assert.deepStrictEqual(points.data.values[2], { prospect: 'Smith Dan (Sodexim)', date: '2026-11-04', commercial: 'JDU', note: '04/11/26 - c [JDU]' });
+  assert.strictEqual(points.encoding.tooltip[0].field, 'note');
+  assert.strictEqual(points.encoding.x.type, 'temporal');
 });
 
 test('EF07 : l\'axe affiche des années sur plusieurs années, des dates JJ/MM/AA sur une courte période', () => {
   const longue = chronologie(registre(fiche('Smith', 'Dan', 'Sodexim', '12/04/23 - a; 04/11/26 - b')), 'smith').spec;
-  assert.deepStrictEqual(longue.encoding.x.axis, { format: '%Y', tickCount: 'year' });
+  assert.deepStrictEqual(longue.layer[1].encoding.x.axis, { format: '%Y', tickCount: 'year' });
   const courte = chronologie(registre(fiche('Smith', 'Dan', 'Sodexim', '12/04/23 - a; 20/05/23 - b')), 'smith').spec;
-  assert.deepStrictEqual(courte.encoding.x.axis, { format: '%d/%m/%y' });
-  assert.ok(courte.encoding.x.scale.padding > 0); // les points des extrémités ne sont pas coupés
+  assert.deepStrictEqual(courte.layer[1].encoding.x.axis, { format: '%d/%m/%y' });
+  assert.ok(courte.layer[1].encoding.x.scale.padding > 0); // les points des extrémités ne sont pas coupés
+});
+
+test('EF07 : chaque commercial a sa propre couleur, même avec beaucoup de codes', () => {
+  const codes = ['AA', 'BB', 'CC', 'DD', 'EE', 'FF', 'GG', 'HH', 'II', 'JJ', 'KK', 'LL', 'MM', 'NN', 'OO'];
+  const notes = codes.map((c, i) => `${String(i + 1).padStart(2, '0')}/01/25 - n [${c}]`).join('; ');
+  const { spec } = chronologie(registre(fiche('Smith', 'Dan', 'Sodexim', notes)), 'smith');
+  const { domain, range } = spec.layer[1].encoding.color.scale;
+  assert.strictEqual(domain.length, 15);
+  assert.strictEqual(new Set(range).size, range.length); // aucune couleur répétée
+  assert.deepStrictEqual(range.slice(0, 2), ['#000000', '#7a7a7a']); // JDU noir, MLE gris : maquette (figure 2)
 });
 
 test('EF07 : filtre par domaine (nom complet, sans casse), domaine inconnu, texte vide', () => {

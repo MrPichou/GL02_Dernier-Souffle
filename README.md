@@ -16,7 +16,7 @@ npm install
 
 Lancement : `node bin/syncprospect.js <commande> [options]` (ou `syncprospect <commande>` après `npm link`).
 
-Dépendances : une seule dépendance déclarée, `colors` (installée par `npm install`). Aucune bibliothèque n'est nécessaire à l'exécution des commandes. Les graphiques (EF06, EF07) chargent Vega, Vega-Lite et Vega-Embed depuis jsDelivr *à l'ouverture* de la page HTML : il faut une connexion Internet pour les afficher (les données restent dans le fichier et ne sont envoyées nulle part).
+Dépendances : `colors`, ainsi que `vega`, `vega-lite` et `vega-embed` pour les graphiques (EF06, EF07), le tout installé par `npm install`. Ces trois bibliothèques sont recopiées dans chaque page HTML produite : elle s'ouvre sans connexion Internet et les données ne sont envoyées nulle part (ENF06).
 
 ## Aide
 
@@ -81,7 +81,6 @@ node bin/syncprospect.js verifier data_SujetB/BoissonsEtFontaineAEau/prosp_1.bp
 
 Le fichier `BoissonsEtFontaineAEau` contient volontairement (ou par erreur) un téléphone à 11 chiffres (ligne 21) : `verifier` le signale, et les autres commandes s'arrêtent dessus, comme le demande le sujet. Corrigez la donnée dans une copie pour continuer.
 
-Un test (« EF03 : Ctrl+C pendant le choix ne crée aucun fichier ») échoue sous Windows : il attend le code de sortie 130 et reçoit `null` (cause probable : gestion des signaux sous Windows). Le comportement n'a pas été confirmé sur ce système.
 
 ## Écarts et choix par rapport au cahier des charges
 
@@ -92,6 +91,6 @@ Un test (« EF03 : Ctrl+C pendant le choix ne crée aucun fichier ») échoue so
 - **Points de l'annexe A** (à confirmer avec RegistreTPE) : nous suivons les hypothèses du sujet. 13 domaines (« Transport » et « Transport (fret et express) » sont distincts), ordre des champs de l'extrait du sujet avec seul Nom obligatoire, code commercial accepté entre crochets à la fin d'une note, vCard 3.0 ou 4.0 acceptés en lecture. Les 13 noms sont ceux cités dans l'introduction du sujet ; les données de référence n'en contiennent que 6.
 - **EF04, format vCard produit** : vCard 4.0, fins de ligne CRLF (RFC 6350), lignes pliées à 75 octets, `TEL;TYPE=cell` pour les deux premiers numéros, `N:Nom;Prénom;;;`. Les notes d'une fiche sont écrites sur une seule ligne `NOTE`, séparées par `\n`, comme dans l'exemple de Dan Smith ; le tableau du sujet parle d'une ligne par note, l'exemple et le tableau se contredisent (constante `NOTES_SUR_UNE_LIGNE` dans `src/formats/vcard.js`). Les noms de domaine de `--domaine` sont comparés sans tenir compte des accents ni de la casse, sur le nom entier.
 - **EF07, frise** : les prospects sans note datée sont listés « aucun contact daté » sur la frise et dans la console ; les notes sans code commercial sont en gris.
+- **Couleurs des graphiques** : elles reprennent les maquettes du sujet (figure 1 : noir, gris, gris très clair ; figure 2 : les deux premiers commerciaux en noir et gris, les notes sans code en gris très clair). Comme le sujet demande une couleur par commercial, les commerciaux suivants reçoivent d'autres couleurs, toutes différentes, pour distinguer un nombre quelconque de codes.
 - **Aller-retour EF04 puis EF02** : une note déjà terminée par un code `[XXX]` (par exemple venue d'un export) garde ce code à l'import, et les notes identiques (même date et même texte) ne sont pas dupliquées, ni à l'import ni lors de la fusion des doublons (EF03).
 - **Vega-Lite hors ligne** : le tutoriel du cours charge les trois bibliothèques depuis un CDN. Pour respecter ENF06, nous gardons la même structure de page (trois scripts, `<div id="vis">`, `vegaEmbed('#vis', vlSpec)`, mêmes versions) mais les bibliothèques sont recopiées dans la page. Contrepartie : chaque page HTML pèse environ 840 Ko.
-

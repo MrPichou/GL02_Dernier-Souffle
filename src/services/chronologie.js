@@ -5,8 +5,16 @@ const { resoudreDomaines } = require('../core/resoudreDomaine');
 const { pageVegaLite } = require('../formats/vegalite');
 
 const SANS_CODE = 'note sans code commercial';
-const GRIS = '#9e9e9e';
-const COULEURS = ['#4c78a8', '#f58518', '#54a24b', '#e45756', '#b279a2', '#72b7b2', '#eeca3b', '#9d755d'];
+const GRIS = '#e8e8e8'; // note sans code commercial : gris très clair, comme sur la maquette (figure 2)
+// Un commercial = une couleur. Les deux premiers suivent la maquette (JDU noir, MLE gris), puis des couleurs bien distinctes ;
+// au-delà de la liste, une teinte différente est calculée pour chaque nouveau code, donc deux codes n'ont jamais la même couleur.
+const COULEURS = ['#000000', '#7a7a7a', '#4c78a8', '#f58518', '#54a24b', '#e45756', '#b279a2', '#72b7b2', '#eeca3b', '#9d755d'];
+// Les couleurs calculées alternent foncé et clair pour ne pas ressembler à celles de la liste.
+const couleurCommercial = (i) => {
+  if (i < COULEURS.length) return COULEURS[i];
+  const n = i - COULEURS.length;
+  return `hsl(${Math.round((n * 137.508 + 20) % 360)}, 70%, ${n % 2 === 0 ? 30 : 68}%)`;
+};
 
 const libelle = (p) => {
   const nom = [p.nom, p.prenom].filter(Boolean).join(' ');
@@ -38,32 +46,47 @@ function construireSpec(prospects, contacts) {
   const nomLigne = (p) => (sansContact.has(p) ? aucun(p) : p.libelle);
   const codes = [...new Set(contacts.map((c) => c.note.code).filter(Boolean))].sort();
   const domaine = [...codes, ...(contacts.some((c) => !c.note.code) ? [SANS_CODE] : [])];
-  const range = domaine.map((d, i) => (d === SANS_CODE ? GRIS : COULEURS[i % COULEURS.length]));
+  const range = domaine.map((d, i) => (d === SANS_CODE ? GRIS : couleurCommercial(i)));
   // Comme sur la maquette (figure 2), l'axe indique les années quand les contacts s'étalent sur au moins deux ans.
   // Sur une période plus courte, des années seules ne donneraient aucun repère : on affiche des dates JJ/MM/AA.
   const jours = contacts.length ? (Math.max(...contacts.map((c) => c.date)) - Math.min(...contacts.map((c) => c.date))) / 86400000 : 0;
   const axeDate = jours >= 730 || jours === 0 && !contacts.length ? { format: '%Y', tickCount: 'year' } : { format: '%d/%m/%y' };
+  const lignes = prospects.map(nomLigne);
+  // Comme sur la maquette (figure 2) : titre à gauche, une ligne pointillée par prospect, pas de quadrillage ni de cadre,
+  // légende en bas. La couche « rule » trace les lignes, y compris celle d'un prospect sans aucun point.
   return {
     $schema: 'https://vega.github.io/schema/vega-lite/v6.json',
-    title: 'Chronologie des contacts',
+    title: { text: 'Chronologie des contacts', anchor: 'start' },
     width: 700,
-    height: { step: 36 },
-    data: {
-      values: contacts.map((c) => ({
-        prospect: nomLigne(c.prospect),
-        date: c.date.toISOString().slice(0, 10),
-        commercial: c.note.code || SANS_CODE,
-        note: `${formatDate(c.date)} ${c.note.sep || '-'} ${c.note.texte}${codeNote(c.note)}`,
-      })),
-    },
-    mark: { type: 'point', filled: true, size: 140, opacity: 1 },
+    height: { step: 48 },
+    config: { view: { stroke: null }, axis: { grid: false } },
     encoding: {
-      x: { field: 'date', type: 'temporal', title: 'Date du contact', scale: { type: 'utc', padding: 20 }, axis: axeDate },
-      // domain : un prospect sans aucune note datée garde sa ligne, même sans point.
-      y: { field: 'prospect', type: 'nominal', title: null, scale: { domain: prospects.map(nomLigne) }, axis: { labelLimit: 420 } },
-      color: { field: 'commercial', type: 'nominal', title: 'Commercial', legend: { labelLimit: 260 }, scale: { domain: domaine, range } },
-      tooltip: [{ field: 'note', type: 'nominal', title: 'Note' }],
+      y: { field: 'prospect', type: 'nominal', title: null, scale: { domain: lignes },
+        axis: { labelLimit: 420, domain: false, ticks: false, labelPadding: 10 } },
     },
+    layer: [
+      {
+        data: { values: lignes.map((prospect) => ({ prospect })) },
+        mark: { type: 'rule', stroke: '#999', strokeDash: [3, 3] },
+      },
+      {
+        data: {
+          values: contacts.map((c) => ({
+            prospect: nomLigne(c.prospect),
+            date: c.date.toISOString().slice(0, 10),
+            commercial: c.note.code || SANS_CODE,
+            note: `${formatDate(c.date)} ${c.note.sep || '-'} ${c.note.texte}${codeNote(c.note)}`,
+          })),
+        },
+        mark: { type: 'point', filled: true, size: 140, opacity: 1, stroke: '#444', strokeWidth: 1 },
+        encoding: {
+          x: { field: 'date', type: 'temporal', title: null, scale: { type: 'utc', padding: 20 }, axis: axeDate },
+          color: { field: 'commercial', type: 'nominal', title: null,
+            legend: { orient: 'bottom', direction: 'horizontal', labelLimit: 260 }, scale: { domain: domaine, range } },
+          tooltip: [{ field: 'note', type: 'nominal', title: 'Note' }],
+        },
+      },
+    ],
   };
 }
 
