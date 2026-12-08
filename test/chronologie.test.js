@@ -74,6 +74,14 @@ test('EF07 : frise Vega-Lite : un point par note, une couleur par commercial, to
   assert.strictEqual(spec.mark.type, 'point');
 });
 
+test('EF07 : l\'axe affiche des années sur plusieurs années, des dates JJ/MM/AA sur une courte période', () => {
+  const longue = chronologie(registre(fiche('Smith', 'Dan', 'Sodexim', '12/04/23 - a; 04/11/26 - b')), 'smith').spec;
+  assert.deepStrictEqual(longue.encoding.x.axis, { format: '%Y', tickCount: 'year' });
+  const courte = chronologie(registre(fiche('Smith', 'Dan', 'Sodexim', '12/04/23 - a; 20/05/23 - b')), 'smith').spec;
+  assert.deepStrictEqual(courte.encoding.x.axis, { format: '%d/%m/%y' });
+  assert.ok(courte.encoding.x.scale.padding > 0); // les points des extrémités ne sont pas coupés
+});
+
 test('EF07 : filtre par domaine (nom complet, sans casse), domaine inconnu, texte vide', () => {
   const r = lireExport(`### Domaine : Transport\n${fiche('Smith', 'Dan', 'Sodexim', '01/01/24 - a')}\n### Domaine : Nettoyage de locaux\n${fiche('Smith', 'Dan', 'Autre', '01/01/24 - b')}\nEND\n`).registre;
   assert.strictEqual(chronologie(r, 'smith').prospects.length, 2);
